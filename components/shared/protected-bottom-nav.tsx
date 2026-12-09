@@ -19,7 +19,8 @@ const WEB = "https://wisershifts.com";
  * Preferences, billing, adding staff) stays on the web.
  */
 export default function ProtectedBottomNav() {
-  const { can, hasFeature, plan, usage, tenant, user, logout } = useAuth();
+  const { can, hasFeature, plan, usage, tenant, user, logout, session } = useAuth();
+  const inGroup = Boolean(session?.groupRole);
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
@@ -79,9 +80,22 @@ export default function ProtectedBottomNav() {
             </Card>
           )}
           <Card padded={false}>
-            {can("staff.view") && (
+            {inGroup && (
               <Row
                 first
+                title="Group overview"
+                subtitle="Every community at a glance"
+                left={<Feather name="grid" size={18} color={IOS.blue} />}
+                right={<Feather name="chevron-right" size={18} color={IOS.tertiary} />}
+                onPress={() => {
+                  setMoreOpen(false);
+                  go("/group");
+                }}
+              />
+            )}
+            {can("staff.view") && (
+              <Row
+                first={!inGroup}
                 title="Staff"
                 subtitle="Send or share someone's link"
                 left={<Feather name="users" size={18} color={IOS.blue} />}
@@ -94,7 +108,7 @@ export default function ProtectedBottomNav() {
             )}
             {canResidents && (
               <Row
-                first={!can("staff.view")}
+                first={!inGroup && !can("staff.view")}
                 title="Residents today"
                 subtitle="For staff hours per resident per day on the Labor page"
                 left={<Feather name="clipboard" size={18} color={IOS.blue} />}
@@ -106,7 +120,7 @@ export default function ProtectedBottomNav() {
               />
             )}
             <Row
-              first={!can("staff.view") && !canResidents}
+              first={!inGroup && !can("staff.view") && !canResidents}
               title="Weekly Needs, preferences, billing"
               subtitle="Set up on wisershifts.com"
               left={<Feather name="external-link" size={18} color={IOS.blue} />}

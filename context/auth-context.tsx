@@ -54,6 +54,10 @@ type Session = {
   trialEndsAt: string | null;
   usage: Usage | null;
   readOnlyReason: string | null;
+  /** The group this community belongs to (null for a single facility). */
+  groupId: string | null;
+  /** My group role (group_owner, group_admin, regional, group_viewer), if any. */
+  groupRole: string | null;
 };
 
 type FacilityPreferencesState = Record<string, unknown>;
@@ -85,6 +89,8 @@ type AuthContextValue = {
   logout: () => Promise<void>;
   refreshTenant: () => Promise<Tenant | null>;
   updateCurrentUser: (patch: Partial<AuthUser>) => Promise<void>;
+  /** Group people: open another community (a new session for it). */
+  switchCommunity: (tenantId: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -193,6 +199,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         trialEndsAt: me.trialEndsAt || null,
         usage: me.usage || null,
         readOnlyReason: me.readOnlyReason || null,
+        groupId: me.tenant?.groupId ? String(me.tenant.groupId) : null,
+        groupRole: me.groupRole || null,
       });
       setTenant(tenantRes.data?.tenant || null);
       if (me.user) {
@@ -285,6 +293,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const switchCommunity = useCallback(
+    async (tenantId: string) => {
+      const res = await api.post("/groups/switch", { tenantId });
+      const token = res.data?.token;
+      if (!token) throw new Error("Couldn't open that community");
+      api.defaults.headers.common.Authorization = `Bearer ${token}`;
+      await AsyncStorage.setItem(TOKEN_KEY, token);
+      setFacilityPreferences(null);
+      await loadSession();
+    },
+    [loadSession],
+  );
+
   const value = useMemo<AuthContextValue>(() => {
     const roles = getUserRoles(user);
     const permissions = permissionsFor(user);
@@ -314,8 +335,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
       refreshTenant,
       updateCurrentUser,
+      switchCommunity,
     };
-  }, [user, tenant, session, loadSession, facilityPreferences, fetchFacilityPreferences, loading, login, logout, refreshTenant, updateCurrentUser]);
+  }, [user, tenant, session, loadSession, facilityPreferences, fetchFacilityPreferences, loading, login, logout, refreshTenant, updateCurrentUser, switchCommunity]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

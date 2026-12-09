@@ -16,7 +16,7 @@ import { subscribeToNotificationClicks } from "@/services/notifications/notifica
  */
 export default function ProtectedLayout() {
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, tenant, loading } = useAuth();
 
   useNotificationsSync();
 
@@ -39,7 +39,8 @@ export default function ProtectedLayout() {
     <View style={styles.page}>
       <ProtectedTopBar />
       <View style={styles.content}>
-        <Slot />
+        {/* Keyed by community: switching reloads every screen's data. */}
+        <Slot key={String(tenant?._id || "")} />
       </View>
       <ProtectedBottomNav />
     </View>

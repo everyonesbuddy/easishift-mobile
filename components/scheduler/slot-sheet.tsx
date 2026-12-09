@@ -5,6 +5,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Avatar, Button, Card, Loading, Notice, type NoticeValue, SectionLabel, Sheet, kit } from "@/components/ios/kit";
 import api from "@/config/api";
 import { getRoleDisplayName } from "@/constants/industry-roles";
+import SisterCommunities from "@/components/group/sister-communities";
 import { IOS, apiError, apiStatus, roleColor, toLabel } from "@/constants/ios";
 import { useAuth } from "@/context/auth-context";
 
@@ -35,7 +36,7 @@ const AFTER_SHIFT_OUT = new Set(["scheduled", "no_show", "completed"]);
 type Replacement = { scheduleId: string; name: string };
 
 export default function SlotSheet({ row, weekStart, weekPublished, callOuts, people, calledOut = [], canEdit, onClose, onChanged, onEdited }: Props) {
-  const { facilityPreferences, hasFeature } = useAuth();
+  const { facilityPreferences, hasFeature, session } = useAuth();
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
@@ -508,6 +509,11 @@ export default function SlotSheet({ row, weekStart, weekPublished, callOuts, peo
               </View>
             )}
           </View>
+        )}
+
+        {/* In a group: staff at the other communities who'll float. */}
+        {canEdit && !isPast && remaining > 0 && session?.groupId && (
+          <SisterCommunities key={row._id} coverageId={row._id} onChanged={onChanged} onAssigned={(text) => setNotice({ kind: "success", text })} />
         )}
       </View>
     </Sheet>
