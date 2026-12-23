@@ -6,7 +6,9 @@ import { Avatar, Button, Card, Loading, Notice, type NoticeValue, SectionLabel, 
 import api from "@/config/api";
 import { getRoleDisplayName } from "@/constants/industry-roles";
 import SisterCommunities from "@/components/group/sister-communities";
+import { otLabel } from "@/config/industries";
 import { IOS, apiError, apiStatus, roleColor, toLabel } from "@/constants/ios";
+import { useIndustry } from "@/hooks/use-industry";
 import { useAuth } from "@/context/auth-context";
 
 import { type Candidate, type CoverageRow, type WeekSchedule, ineligibleReason, notSentReason, slotLabel, staffName } from "./week-utils";
@@ -37,6 +39,7 @@ type Replacement = { scheduleId: string; name: string };
 
 export default function SlotSheet({ row, weekStart, weekPublished, callOuts, people, calledOut = [], canEdit, onClose, onChanged, onEdited }: Props) {
   const { facilityPreferences, hasFeature, session } = useAuth();
+  const { isPublicSafety } = useIndustry();
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
@@ -103,7 +106,7 @@ export default function SlotSheet({ row, weekStart, weekPublished, callOuts, peo
     }
   };
 
-  const assign = async (c: Candidate, coverage: CoverageRow = row, urgent = false) => {
+  const assign = async (c: Candidate, coverage: CoverageRow = row, urgent = false, outOfClass = false) => {
     setBusyId(c.staffId);
     setNotice(null);
     // Covering a call-out in a sent week is urgent: tell them now.
@@ -119,8 +122,9 @@ export default function SlotSheet({ row, weekStart, weekPublished, callOuts, peo
         startTime: coverage.startTime,
         endTime: coverage.endTime,
         ...(sendNow ? { sendNow: true } : {}),
+        ...(outOfClass ? { outOfClass: true } : {}),
       });
-      onEdited(`${c.name} added`, sendNow, coverage);
+      onEdited(`${c.name} added${outOfClass ? " (out of class)" : ""}`, sendNow, coverage);
       onChanged();
       if (fill) {
         setFill(null);
@@ -358,7 +362,7 @@ export default function SlotSheet({ row, weekStart, weekPublished, callOuts, peo
 
   // --- the slot ---
   return (
-    <Sheet open onClose={onClose} title={getRoleDisplayName(row.role)} subtitle={`${day} · ${label.name} ${label.time}`}>
+    <Sheet open onClose={onClose} title={getRoleDisplayName(row.role)} subtitle={`${day} · ${label.name} ${label.time}${row.otCode ? ` · Overtime: ${otLabel(row.otCode)}` : ""}`}>
       <View style={{ gap: 16 }}>
         {(row.unitArea || (row.requiredCertificationTags?.length ?? 0) > 0) && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -502,9 +506,22 @@ export default function SlotSheet({ row, weekStart, weekPublished, callOuts, peo
                 </Pressable>
                 {showOthers &&
                   others.map((c) => (
-                    <Text key={c.staffId} style={[kit.caption, { fontSize: 13, marginTop: 2 }]}>
-                      {c.name}: {(c.reasons || []).map(ineligibleReason).join(", ")}
-                    </Text>
+                    <View key={c.staffId} style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 }}>
+                      <Text style={[kit.caption, { fontSize: 13, flex: 1 }]}>
+                        {c.name}: {(c.reasons || []).map(ineligibleReason).join(", ")}
+                      </Text>
+                      {/* Public safety: someone can work a role they don't hold (e.g. acting sergeant). */}
+                      {isPublicSafety && (c.reasons || []).length === 1 && c.reasons?.[0] === "role" && remaining > 0 && (
+                        <Button
+                          small
+                          kind="plain"
+                          title="Assign out of class"
+                          busy={busyId === c.staffId}
+                          disabled={Boolean(busyId)}
+                          onPress={() => assign(c, row, false, true)}
+                        />
+                      )}
+                    </View>
                   ))}
               </View>
             )}

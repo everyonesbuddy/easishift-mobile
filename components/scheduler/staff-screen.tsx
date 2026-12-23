@@ -9,6 +9,7 @@ import api from "@/config/api";
 import { getRoleDisplayName } from "@/constants/industry-roles";
 import { IOS, apiError, roleColor } from "@/constants/ios";
 import { useAuth } from "@/context/auth-context";
+import { useIndustry } from "@/hooks/use-industry";
 
 import { notSentReason } from "./week-utils";
 
@@ -33,6 +34,7 @@ type Staff = {
  */
 export default function StaffScreen() {
   const { can, facilityPreferences, hasFeature, tenant } = useAuth();
+  const { terms } = useIndustry();
   const texts = hasFeature("sms");
   const canManage = can("staff.manage");
   const roleFamilies = (facilityPreferences as { roleFamilies?: unknown[] } | null)?.roleFamilies;
@@ -122,7 +124,7 @@ export default function StaffScreen() {
           />
         }
       >
-        <Text style={kit.largeTitle}>Staff</Text>
+        <Text style={kit.largeTitle}>{terms.staff}</Text>
         <View style={styles.search}>
           <Feather name="search" size={16} color={IOS.secondary} />
           <TextInput

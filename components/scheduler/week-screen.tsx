@@ -8,6 +8,7 @@ import api from "@/config/api";
 import { getRoleDisplayName } from "@/constants/industry-roles";
 import { IOS, addDaysToKey, apiError, apiStatus, keyToDate, plural, roleColor, tint, toLabel, todayKey } from "@/constants/ios";
 import { useAuth } from "@/context/auth-context";
+import { useIndustry } from "@/hooks/use-industry";
 import useViewFilter from "@/hooks/use-view-filter";
 
 import { ResidentsTodayPrompt } from "./residents-today";
@@ -57,6 +58,8 @@ type PublishResult = {
  */
 export default function WeekScreen() {
   const { can, session, facilityPreferences, hasFeature } = useAuth();
+  // Bid workspaces get their roster from bids, so there's no auto-fill.
+  const { byBid, terms, isPublicSafety } = useIndustry();
   const canEdit = can("schedule.manage") && !session?.readOnlyReason;
   const roleFamilies = (facilityPreferences as { roleFamilies?: unknown[] } | null)?.roleFamilies;
 
@@ -314,7 +317,7 @@ export default function WeekScreen() {
               </Text>
               {canEdit && (
                 <View style={{ flexDirection: "row", gap: 10 }}>
-                  {hasFeature("autoFill") && (
+                  {hasFeature("autoFill") && !byBid && (
                     <Button
                       kind="tinted"
                       icon="zap"
@@ -382,7 +385,7 @@ export default function WeekScreen() {
           </View>
         )}
         <Notice notice={notice} onClose={() => setNotice(null)} />
-        <ResidentsTodayPrompt />
+        {!isPublicSafety && <ResidentsTodayPrompt />}
         {session?.readOnlyReason ? (
           <Notice notice={{ kind: "warning", text: "View only: the facility is over its scheduler limit. The owner can change the plan on wisershifts.com." }} />
         ) : null}
@@ -394,7 +397,7 @@ export default function WeekScreen() {
           filterActive(filter) ? (
             <Empty title="Nothing here matches your filter" body="Tap the filter above to change it, or Clear to see everything." />
           ) : (
-            <Empty title="Nothing needed this day" body="Set what you need each day in Weekly Needs on wisershifts.com." />
+            <Empty title="Nothing needed this day" body={`Set what you need each day in ${terms.needs} on wisershifts.com.`} />
           )
         )}
         {data &&

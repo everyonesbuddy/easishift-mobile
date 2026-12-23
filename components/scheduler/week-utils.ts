@@ -5,6 +5,7 @@ export type CoverageRow = {
   _id: string;
   dateKey: string;
   role: string;
+  otCode?: string | null;
   unitArea?: string | null;
   shiftType?: string | null;
   shiftTag?: string | null;
