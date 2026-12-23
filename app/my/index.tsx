@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "r
 
 import { Button, Card, Chip, Empty, Field, Loading, Notice, type NoticeValue, SectionLabel, Segmented, Sheet, kit } from "@/components/ios/kit";
 import { type LinkShift, StaffHeader, useStaffFormat } from "@/components/staff-link/shared";
+import BidsCard from "@/components/staff-link/bids-card";
 import TextConsentCard from "@/components/staff-link/text-consent-card";
 import { IOS, apiError, toLabel } from "@/constants/ios";
 import { useStaffLink } from "@/context/staff-link-context";
@@ -81,8 +82,10 @@ export default function MyShifts() {
     if (past === null && !pastLoading) void loadMorePast();
   };
 
+  const [refreshKey, setRefreshKey] = useState(0);
   const onRefresh = async () => {
     setRefreshing(true);
+    setRefreshKey((k) => k + 1);
     await load();
     setRefreshing(false);
   };
@@ -212,6 +215,8 @@ export default function MyShifts() {
           />
         )}
         <Notice notice={notice} onClose={() => setNotice(null)} />
+        {/* Shift and vacation bids: shows only when there's one for me. */}
+        <BidsCard client={client} refreshKey={refreshKey} />
         <Segmented
           value={view}
           onChange={(v) => (v === "past" ? showPast() : setView("upcoming"))}

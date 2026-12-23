@@ -9,6 +9,7 @@ import { ResidentsSheetLoader, useCanEnterResidents } from "@/components/schedul
 import { Button, Card, Row, Sheet, kit } from "@/components/ios/kit";
 import { IOS, tint } from "@/constants/ios";
 import { useAuth } from "@/context/auth-context";
+import { useIndustry } from "@/hooks/use-industry";
 
 type NavItem = { id: string; label: string; icon: keyof typeof Feather.glyphMap; to?: string };
 
@@ -27,11 +28,14 @@ export default function ProtectedBottomNav() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [residentsOpen, setResidentsOpen] = useState(false);
-  const canResidents = useCanEnterResidents();
+  const { terms, isPublicSafety, approvalRoles, byBid } = useIndustry();
+  // Residents per day is a care-home number; departments don't use it.
+  const canResidents = useCanEnterResidents() && !isPublicSafety;
+  const canApprovePickups = can("schedule.manage") && approvalRoles.length > 0;
 
   const items: NavItem[] = [
-    { id: "schedule", label: "Schedule", icon: "calendar", to: "/schedule" },
-    ...(hasFeature("swaps") ? [{ id: "swaps", label: "Swaps", icon: "repeat", to: "/swap-requests" } as NavItem] : []),
+    { id: "schedule", label: terms.schedule, icon: "calendar", to: "/schedule" },
+    ...(hasFeature("swaps") ? [{ id: "swaps", label: terms.swaps, icon: "repeat", to: "/swap-requests" } as NavItem] : []),
     ...(can("timeoff.review") ? [{ id: "timeoff", label: "Time off", icon: "sun", to: "/timeoff-decisions" } as NavItem] : []),
     ...(hasFeature("messaging") ? [{ id: "messages", label: "Messages", icon: "message-square", to: "/messages" } as NavItem] : []),
     { id: "more", label: "More", icon: "menu" },
@@ -96,7 +100,7 @@ export default function ProtectedBottomNav() {
             {can("staff.view") && (
               <Row
                 first={!inGroup}
-                title="Staff"
+                title={terms.staff}
                 subtitle="Send or share someone's link"
                 left={<Feather name="users" size={18} color={IOS.blue} />}
                 right={<Feather name="chevron-right" size={18} color={IOS.tertiary} />}
@@ -119,9 +123,30 @@ export default function ProtectedBottomNav() {
                 }}
               />
             )}
+            {canApprovePickups && (
+              <Row
+                first={!inGroup && !can("staff.view") && !canResidents}
+                title="Overtime requests"
+                subtitle="Approve or decline who picks up overtime"
+                left={<Feather name="check-square" size={18} color={IOS.blue} />}
+                right={<Feather name="chevron-right" size={18} color={IOS.tertiary} />}
+                onPress={() => {
+                  setMoreOpen(false);
+                  go("/pickup-approvals");
+                }}
+              />
+            )}
+            {byBid && can("schedule.manage") && (
+              <Row
+                title="Bids and special assignments"
+                subtitle="Run bids and move officers on wisershifts.com"
+                left={<Feather name="external-link" size={18} color={IOS.blue} />}
+                onPress={() => openWeb("/bidding")}
+              />
+            )}
             <Row
-              first={!inGroup && !can("staff.view") && !canResidents}
-              title="Weekly Needs, preferences, billing"
+              first={!inGroup && !can("staff.view") && !canResidents && !canApprovePickups}
+              title={`${terms.needs}, preferences, billing`}
               subtitle="Set up on wisershifts.com"
               left={<Feather name="external-link" size={18} color={IOS.blue} />}
               onPress={() => openWeb("/schedule")}

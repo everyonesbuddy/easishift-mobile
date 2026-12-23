@@ -17,6 +17,10 @@ export type LinkShift = {
   role?: string;
   unitArea?: string | null;
   remaining?: number;
+  otCode?: string | null;
+  // Overtime that needs a supervisor: asking sends a request instead.
+  needsApproval?: boolean;
+  requested?: boolean;
 };
 
 /** Date/time formatting in the facility's timezone. */
