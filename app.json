@@ -2,7 +2,7 @@
   "expo": {
     "name": "WiserShifts Mobile",
     "slug": "wiser-shifts-mobile",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon-1024.png",
     "scheme": "wiser-shifts-mobile",
